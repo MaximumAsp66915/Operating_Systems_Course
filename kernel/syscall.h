@@ -20,6 +20,13 @@
 #define SYS_link   19
 #define SYS_mkdir  20
 #define SYS_close  21
-#define SYS_power  22
-#define SYS_getpinfo 23
-#define SYS_killtree 24
+#define SYS_freemem  22
+#define SYS_pgtbl    23
+#define SYS_mprotect 24
+#define SYS_shmget   25
+#define SYS_shmat    26
+#define SYS_shmdt    27
+#define SYS_shmctl   28
+#define SYS_power  29
+#define SYS_getpinfo 30
+#define SYS_killtree 31

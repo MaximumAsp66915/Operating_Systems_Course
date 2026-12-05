@@ -127,6 +127,7 @@ found:
   p->birth = ticks;
   release(&tickslock);
   p->state = USED;
+  memset(p->shm, 0, sizeof(p->shm));
 
   // Allocate a trapframe page.
   if((p->trapframe = (struct trapframe *)kalloc()) == 0){
@@ -312,6 +313,7 @@ killtree(int pid)
 static void
 freeproc(struct proc *p)
 {
+  shm_exit(p);
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
@@ -432,6 +434,12 @@ kfork(void)
     return -1;
   }
   np->sz = p->sz;
+
+  if(fork_shm(p, np) < 0){
+    freeproc(np);
+    release(&np->lock);
+    return -1;
+  }
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
@@ -844,4 +852,25 @@ procdump(void)
     printf("%d %s %s", p->pid, state, p->name);
     printf("\n");
   }
+}
+
+int
+proc_pgtbl(int pid, uint64 ubuf, int max)
+{
+  struct proc *p;
+  int ret;
+
+  if(max <= 0)
+    return -1;
+
+  for(p = proc; p < &proc[NPROC]; p++){
+    acquire(&p->lock);
+    if(p->state != UNUSED && p->pid == pid){
+      ret = vm_pgtbl(p->pagetable, myproc()->pagetable, ubuf, max);
+      release(&p->lock);
+      return ret;
+    }
+    release(&p->lock);
+  }
+  return -1;
 }

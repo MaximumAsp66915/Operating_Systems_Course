@@ -2,6 +2,7 @@
 
 struct stat;
 struct pinfo;
+struct pgtbl_ent;
 
 // system calls
 int fork(void);
@@ -52,3 +53,14 @@ void printf(const char*, ...) __attribute__ ((format (printf, 1, 2)));
 // umalloc.c
 void* malloc(uint);
 void free(void*);
+
+
+// shm.c
+int freemem(void);
+int pgtbl(int, struct pgtbl_ent*, int);
+int mprotect(void*, int, int);
+int shmget(int, int, int);
+void *shmat(int, void*, ...);   // tolerant of 2 or 3 args; see note 2
+int shmdt(void*);
+int shmctl(int, int, void*);
+

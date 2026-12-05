@@ -133,3 +133,36 @@ sys_killtree(void)
     argint(0, &pid);
     return killtree(pid);
 }
+
+uint64
+sys_freemem(void)
+{
+  return freemem();
+}
+
+// int pgtbl(int pid, struct pgtbl_ent *buf, int max)
+uint64
+sys_pgtbl(void)
+{
+  int pid, max;
+  uint64 buf;
+
+  argint(0, &pid);
+  argaddr(1, &buf);
+  argint(2, &max);
+  return proc_pgtbl(pid, buf, max);
+}
+
+// int mprotect(void *addr, int len, int prot)
+uint64
+sys_mprotect(void)
+{
+  uint64 addr;
+  int len, prot;
+  struct proc *p = myproc();
+
+  argaddr(0, &addr);
+  argint(1, &len);
+  argint(2, &prot);
+  return vm_mprotect(p->pagetable, p->sz, addr, len, prot);
+}

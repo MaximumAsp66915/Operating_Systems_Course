@@ -93,6 +93,13 @@ extern uint64 sys_close(void);
 extern uint64 sys_power(void);
 extern uint64 sys_getpinfo(void);
 extern uint64 sys_killtree(void);
+extern uint64 sys_freemem(void);
+extern uint64 sys_pgtbl(void);
+extern uint64 sys_mprotect(void);
+extern uint64 sys_shmget(void);
+extern uint64 sys_shmat(void);
+extern uint64 sys_shmdt(void);
+extern uint64 sys_shmctl(void);
 
 
 static uint64 (*syscalls[])(void) = {
@@ -120,6 +127,13 @@ static uint64 (*syscalls[])(void) = {
 [SYS_power]   sys_power,
 [SYS_getpinfo] sys_getpinfo,
 [SYS_killtree] sys_killtree,
+[SYS_freemem] sys_freemem,
+[SYS_pgtbl] sys_pgtbl,
+[SYS_mprotect] sys_mprotect,
+[SYS_shmget] sys_shmget,
+[SYS_shmat] sys_shmat,
+[SYS_shmdt] sys_shmdt,
+[SYS_shmctl] sys_shmctl,
 };
 
 void

@@ -28,6 +28,7 @@ OBJS = \
   $K/sysfile.o \
   $K/kernelvec.o \
   $K/plic.o \
+  $K/shm.o \
   $K/virtio_disk.o
 
 # riscv64-unknown-elf- or riscv64-linux-gnu-
@@ -160,7 +161,11 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_t_pinfo\
-	$U/_t_killtree
+	$U/_t_killtree\
+	$U/_t_meminfo\
+	$U/_t_mprotect\
+	$U/_t_shm\
+	$U/_t_shmclean
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

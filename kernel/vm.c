@@ -7,6 +7,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "fs.h"
+#include "hw5.h"
 
 /*
  * the kernel's page table.
@@ -203,7 +204,7 @@ uvmunmap(pagetable_t pagetable, uint64 va, uint64 npages, int do_free)
       continue;   
     if((*pte & PTE_V) == 0)  // has physical page been allocated?
       continue;
-    if(do_free){
+    if(do_free && (*pte & PTE_SHM) == 0){
       uint64 pa = PTE2PA(*pte);
       kfree((void*)pa);
     }
@@ -482,5 +483,106 @@ ismapped(pagetable_t pagetable, uint64 va)
   if (*pte & PTE_V){
     return 1;
   }
+  return 0;
+}
+
+
+struct pgtbl_ctx {
+  pagetable_t dst;   // CALLER's page table: copyout() target
+  uint64 ubuf;       // user address of struct pgtbl_ent[]
+  int max;
+  int fill;          // 0 = count only, 1 = also write entries
+  int n;
+  int err;
+};
+
+// Read-only recursive walk (no allocation, nothing is modified).
+// A valid PTE with none of R/W/X is a pointer to the next level; otherwise it is a leaf.
+static void
+pgtbl_scan(pagetable_t pt, int level, uint64 base, struct pgtbl_ctx *c)
+{
+  for(int i = 0; i < 512 && !c->err; i++){
+    pte_t pte = pt[i];
+    if((pte & PTE_V) == 0)
+      continue;
+    uint64 va = base | ((uint64)i << PXSHIFT(level));
+
+    if((pte & (PTE_R | PTE_W | PTE_X)) == 0){
+      if(level > 0)
+        pgtbl_scan((pagetable_t)PTE2PA(pte), level - 1, va, c);
+      continue;
+    }
+
+    if(c->fill){
+      struct pgtbl_ent e;
+      if(c->n >= c->max){          // target grew between the two passes
+        c->err = 1;
+        return;
+      }
+      e.va = va;
+      e.pa = PTE2PA(pte);
+      e.flags = PTE_FLAGS(pte);
+      if(copyout(c->dst, c->ubuf + (uint64)c->n * sizeof(e), (char*)&e, sizeof(e)) < 0){
+        c->err = 1;
+        return;
+      }
+    }
+    c->n++;
+  }
+}
+
+// Report every valid leaf of `target` into the caller's buffer.
+// Returns the count, or -1 (before writing anything) if it does not fit.
+int
+vm_pgtbl(pagetable_t target, pagetable_t caller, uint64 ubuf, int max)
+{
+  struct pgtbl_ctx c;
+
+  c.dst = caller; c.ubuf = ubuf; c.max = max; c.fill = 0; c.n = 0; c.err = 0;
+  pgtbl_scan(target, 2, 0, &c);          // pass 1: count
+  if(c.n > max)
+    return -1;
+
+  c.fill = 1; c.n = 0;
+  pgtbl_scan(target, 2, 0, &c);          // pass 2: copyout one entry at a time
+  if(c.err)
+    return -1;
+  return c.n;
+}
+
+// Change R/W/X of [addr, addr+len). All-or-nothing.
+int
+vm_mprotect(pagetable_t pagetable, uint64 sz, uint64 addr, int len, int prot)
+{
+  uint64 a, end, bits = 0;
+  pte_t *pte;
+
+  if(len <= 0 || (len % PGSIZE) != 0 || (addr % PGSIZE) != 0)
+    return -1;
+  if(prot == 0)
+    return -1;
+  if((prot & PROT_WRITE) && !(prot & PROT_READ))
+    return -1;
+  if(addr >= sz || (uint64)len > sz - addr)     // whole range inside [0, sz), no overflow
+    return -1;
+  end = addr + len;
+
+  // pass 1: validate everything, change nothing
+  for(a = addr; a < end; a += PGSIZE){
+    pte = walk(pagetable, a, 0);                // alloc = 0: never allocates
+    if(pte == 0 || (*pte & PTE_V) == 0 || (*pte & PTE_U) == 0)
+      return -1;
+  }
+
+  if(prot & PROT_READ)  bits |= PTE_R;
+  if(prot & PROT_WRITE) bits |= PTE_W;
+  if(prot & PROT_EXEC)  bits |= PTE_X;
+
+  // pass 2: only touch R/W/X; V, U, PTE_SHM and the rest are preserved
+  for(a = addr; a < end; a += PGSIZE){
+    pte = walk(pagetable, a, 0);
+    *pte = (*pte & ~(uint64)(PTE_R | PTE_W | PTE_X)) | bits;
+  }
+  sfence_vma();                                 // drop stale permissions from the TLB
   return 0;
 }
