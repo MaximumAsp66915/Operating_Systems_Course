@@ -1,0 +1,51 @@
+\section{\lr{MLFQ}، پیش‌بینی \lr{burst} و \lr{Round Robin}}
+
+\subsection*{بخش الف – صف چندسطحی}
+
+\qq{0} بر \qq{1} اولویت دارد (ورود به \qq{0}، اجرای \qq{1} را قطع می‌کند؛ در این مسئله رخ نمی‌دهد). «اولویت پایه»ی جدول در این بخش بی‌اثر است؛ ترتیب فقط با صف و زمان ورود به صف تعیین می‌شود.
+
+\textbf{۱) گانت}
+
+\begin{center}
+\begin{LTR}
+\begin{tikzpicture}[x=0.55cm]
+  \gb{0}{0}{3}{\lr{P1}}\gb{0}{3}{6}{\lr{P2}}\gb{0}{6}{9}{\lr{P3}}\gb{0}{9}{12}{\lr{P4}}\gb{0}{12}{14}{\lr{P2}}
+  \gb[gq]{0}{14}{17}{\lr{P1}}\gb[gq]{0}{17}{19}{\lr{P3}}\gb[gq]{0}{19}{20}{\lr{P4}}
+  \draw[gi] (20,0) rectangle (21,0.55);
+  \gb{0}{21}{24}{\lr{P1}}\gb[gq]{0}{24}{25}{\lr{P1}}
+  \gaxis{0}{25}{0,3,6,9,12,14,17,19,20,21,24,25}
+\end{tikzpicture}
+\end{LTR}\par\vspace{2pt}
+{\small تیره: \qq{1}؛ روشن: \qq{0}؛ خط‌چین: بیکاری}
+\end{center}
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}c>{\raggedleft\arraybackslash}p{10cm}@{}}
+  \rowcolor{atl-primary}\atlhead{پردازه} & \atlhead{لحظه‌ی رفتن به \qq{1}}\\
+  \pp{1} & ۳ (\lr{burst} اول) و ۲۴ (\lr{burst} سوم؛ تنها پردازه است و بی‌وقفه ادامه می‌دهد)\\
+  \pp{2} & هرگز؛ \lr{burst}ها ۳ و ۲ هستند و در حد کوانتوم تمام می‌شوند\\
+  \pp{3} & ۹\\
+  \pp{4} & ۱۲\\
+\end{tabular}
+\end{center}
+
+\textbf{۲)} \textbf{بیکاری:} بازه‌ی \mbox{$[20,21)$}، چون \pp{1} فقط در \lr{I/O} است و بقیه تمام شده‌اند.\\
+\textbf{بهره‌وری \lr{CPU}:} \mbox{$24/25=\mathbf{96\%}$}.\\
+\textbf{زمان بازگشت:} \pp{1}: ۲۵، \pp{2}: ۱۲، \pp{3}: ۱۵، \pp{4}: ۱۳؛ \textbf{میانگین \dc{16.25}}.
+
+\subsection*{بخش ب – میانگین‌گیری نمایی}
+
+\textbf{۱)} \mbox{$\tau_2=\tfrac12\cdot6+\tfrac12\cdot8=\mathbf{7}$}، \mbox{$\tau_3=\tfrac12\cdot4+\tfrac12\cdot7=\mathbf{5.5}$}، \mbox{$\tau_4=\tfrac12\cdot8+\tfrac12\cdot5.5=\mathbf{6.75}$}.
+
+\textbf{۲)} \mbox{$\tau_2=12-8\alpha$} و \mbox{$\tau_3=10\alpha+(1-\alpha)\tau_2=8\alpha^2-10\alpha+12$}. از \mbox{$\tau_3=9$} نتیجه می‌شود \mbox{$8\alpha^2-10\alpha+3=0$} و \mbox{$\alpha\in\{0.5,\,0.75\}$}. چون \mbox{$\alpha>0.5$}: \textbf{\mbox{$\alpha=0.75$}} (بررسی: \mbox{$\tau_2=6$}، \mbox{$\tau_3=9$}).
+
+\subsection*{بخش ج – کوانتوم و سربار تعویض}
+
+\textbf{۱)} ۸۰٪ از ۱۰ اجرا یعنی ۸ اجرا. هشتمین مقدار مرتب‌شده ۶ است، پس \textbf{\mbox{$q\ge 6$} میلی‌ثانیه} (اجراهای ۱ تا ۶ در یک کوانتوم تمام می‌شوند).
+
+\textbf{۲)} ترتیب برش‌ها: \lm{P1 P2 P3 P4 P1 P2 P3 P4 P1 P3} (۱۰ برش پشت‌سرهم، همگی بین دو پردازه‌ی متفاوت).
+\begin{itemize}
+  \item \textbf{تعداد تعویض‌ها: ۹} (شروع اولیه تعویض نیست).
+  \item کل زمان: \mbox{$18+9\times0.5=22.5$}؛ بهره‌وری مفید: \mbox{$18/22.5=\mathbf{80\%}$}.
+  \item پایان: \pp{2}: \dc{13.5}، \pp{4}: \dc{18.5}، \pp{1}: ۲۱، \pp{3}: \dc{22.5}؛ \textbf{میانگین بازگشت: \dc{18.875}}.
+\end{itemize}

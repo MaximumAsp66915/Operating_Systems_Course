@@ -1,0 +1,61 @@
+\section{\lr{Round Robin} با سربار تعویض}
+
+\subsection*{بخش الف – گانت برای \mbox{$q=2$}}
+
+\begin{center}
+\begin{LTR}
+\begin{tikzpicture}[x=0.5cm]
+  \gb{0}{0}{2}{\lr{A}}\gb[gs]{0}{2}{3}{}\gb{0}{3}{5}{\lr{B}}\gb[gs]{0}{5}{6}{}\gb{0}{6}{8}{\lr{A}}\gb[gs]{0}{8}{9}{}\gb{0}{9}{11}{\lr{C}}
+  \gb[gs]{0}{11}{12}{}\gb{0}{12}{14}{\lr{D}}\gb[gs]{0}{14}{15}{}\gb{0}{15}{17}{\lr{B}}\gb[gs]{0}{17}{18}{}\gb{0}{18}{20}{\lr{A}}
+  \gb[gs]{0}{20}{21}{}\gb{0}{21}{23}{\lr{D}}\gb[gs]{0}{23}{24}{}\gb{0}{24}{25}{\lr{A}}\gb[gs]{0}{25}{26}{}\gb{0}{26}{27}{\lr{D}}
+  \gaxis{0}{27}{0,2,3,5,6,8,9,11,12,14,15,17,18,20,21,23,24,25,26,27}
+\end{tikzpicture}
+\end{LTR}\par\vspace{2pt}
+{\small خاکستری: تعویض متن (۱ میلی‌ثانیه)}
+\end{center}
+صف در لحظه‌ی ۳ (پایان تعویض): \lm{A, C}؛ در لحظه‌ی ۵: \lm{A, C, D, B} (\lr{D} پیش از \lr{B} وارد می‌شود).
+
+\subsection*{بخش ب – معیارها برای \mbox{$q=2$}}
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}ccccc@{}}
+  \rowcolor{atl-primary}\atlhead{} & \atlhead{\lr{A}} & \atlhead{\lr{B}} & \atlhead{\lr{C}} & \atlhead{\lr{D}}\\
+  پایان & ۲۵ & ۱۷ & ۱۱ & ۲۷\\
+  انتظار \mbox{$=$} بازگشت \mbox{$-$} \lr{burst} & ۱۸ & ۱۲ & ۶ & ۱۷\\
+  پاسخ \mbox{$=$} نخستین اجرا \mbox{$-$} ورود & ۰ & ۲ & ۶ & ۷\\
+\end{tabular}
+\end{center}
+\textbf{میانگین انتظار \dc{13.25}}، \textbf{میانگین پاسخ \dc{3.75}}. زمان اجرای پردازه‌ها \mbox{$18$} از \mbox{$27$} است: \mbox{$\mathbf{66.7\%}$} (۹ تعویض).
+
+\subsection*{بخش ج – \mbox{$q=4$} و \mbox{$q=6$}}
+
+\begin{center}
+\begin{LTR}
+\begin{tikzpicture}[x=0.5cm]
+  \grow{1.0}{\lr{q=4}}
+  \gb{1.0}{0}{4}{\lr{A}}\gb[gs]{1.0}{4}{5}{}\gb{1.0}{5}{9}{\lr{B}}\gb[gs]{1.0}{9}{10}{}\gb{1.0}{10}{12}{\lr{C}}\gb[gs]{1.0}{12}{13}{}
+  \gb{1.0}{13}{16}{\lr{A}}\gb[gs]{1.0}{16}{17}{}\gb{1.0}{17}{22}{\lr{D}}
+  \grow{0}{\lr{q=6}}
+  \gb{0}{0}{6}{\lr{A}}\gb[gs]{0}{6}{7}{}\gb{0}{7}{11}{\lr{B}}\gb[gs]{0}{11}{12}{}\gb{0}{12}{14}{\lr{C}}\gb[gs]{0}{14}{15}{}
+  \gb{0}{15}{20}{\lr{D}}\gb[gs]{0}{20}{21}{}\gb{0}{21}{22}{\lr{A}}
+  \gaxis{0}{22}{0,4,5,6,7,9,10,11,12,13,14,15,16,17,20,21,22}
+\end{tikzpicture}
+\end{LTR}
+\end{center}
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}cccccc@{}}
+  \rowcolor{atl-primary}\atlhead{\lr{$q$}} & \atlhead{تعویض} & \atlhead{طول کل} & \atlhead{درصد اجرا} & \atlhead{بیشترین پاسخ} & \atlhead{هر دو شرط؟}\\
+  ۲ & ۹ & ۲۷ & \dc{66.7}٪ & ۷ & خیر (اجرا \mbox{$<80\%$})\\
+  ۴ & ۴ & ۲۲ & \dc{81.8}٪ & ۱۲ & خیر (پاسخ \mbox{$>10$})\\
+  ۶ & ۴ & ۲۲ & \dc{81.8}٪ & ۱۰ & \textbf{بله}\\
+\end{tabular}
+\end{center}
+فقط \textbf{\mbox{$q=6$}} هر دو شرط را دارد.
+
+\textbf{آیا کاهش \mbox{$q$} همیشه بیشترین پاسخ را کم می‌کند؟ خیر.} بیشترین پاسخ مال \lr{D} است و به جایگاه \lr{D} در صف بستگی دارد، نه فقط به \mbox{$q$}:
+\begin{itemize}
+  \item \mbox{$q=4$}: کوانتوم \lr{A} در لحظه‌ی ۴ (پیش از ورود \lr{D} در ۵) تمام می‌شود و \lr{A} به صف برمی‌گردد؛ صف: \lm{B, C, A, D}. \lr{D} پشت دور دوم \lr{A} و ۴ تعویض می‌ماند و در ۱۷ شروع می‌شود (پاسخ ۱۲).
+  \item \mbox{$q=6$}: \lr{D} در ۵ هنگام اجرای \lr{A} می‌رسد و پیش از بازگشت \lr{A} (در ۶) وارد صف می‌شود؛ صف: \lm{B, C, D, A}. \lr{D} در ۱۵ شروع می‌شود (پاسخ ۱۰).
+\end{itemize}
+پس \mbox{$q=6$} پاسخ بهتری از \mbox{$q=4$} دارد؛ کاهش \mbox{$q$} تعداد تعویض‌ها (۹ در برابر ۴) و سربار را هم زیاد می‌کند.

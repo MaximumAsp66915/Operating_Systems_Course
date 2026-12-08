@@ -1,0 +1,39 @@
+% ماکروها و تنظیمات شخصی؛ پس از موتور قالب بارگذاری می‌شود.
+\atldefstr{authortwo}{نگارنده}
+\atldefstr{studentidtwo}{شماره‌ی دانشجویی}
+
+% عبارت‌های لاتین و کد (چپ‌به‌راست) داخل متن فارسی. \mbox جلوی شکستن خط وسط کد را می‌گیرد.
+\newcommand{\code}[1]{\mbox{\lr{\texttt{#1}}}}
+% نام پردازه‌ها و صف‌ها: \pp{1} = P1 ، \qq{0} = Q0
+\newcommand{\pp}[1]{\mbox{\lr{P#1}}}
+\newcommand{\qq}[1]{\mbox{\lr{Q#1}}}
+% عدد اعشاری (در حالت ریاضی تا ترتیب ارقام در متن راست‌به‌چپ به‌هم نریزد)
+\newcommand{\dc}[1]{\mbox{$#1$}}
+% فهرست لاتین بدون شکستن خط
+\newcommand{\lm}[1]{\mbox{\lr{#1}}}
+% پردازه با مقدار \tau در پرانتز، یک واحد چپ‌به‌راست: \pt{2}{4.5} = P2(4.5)
+\newcommand{\pt}[2]{\mbox{\lr{P#1(#2)}}}
+
+% ---------- نمودار گانت (داخل LTR و tikzpicture با x = یک میلی‌ثانیه) ----------
+\tikzset{
+  gp/.style={draw=atl-primary, fill=atl-tint, line width=0.5pt},          % اجرای عادی / Q0
+  gq/.style={draw=atl-primary, fill=atl-primary!45, line width=0.5pt},    % Q1
+  gs/.style={draw=black!55, fill=black!18, line width=0.5pt},             % تعویض متن
+  gw/.style={draw=atl-accent, fill=atl-accent!35, line width=0.5pt},      % سربار مهاجرت
+  gi/.style={draw=black!45, dashed, line width=0.4pt},                    % بیکاری
+}
+% \gb[سبک]{y}{شروع}{پایان}{برچسب}
+\newcommand{\gb}[5][gp]{%
+  \draw[#1] (#3,#2) rectangle (#4,#2+0.55);
+  \node[font=\scriptsize, inner sep=0pt] at ({(#3+#4)/2},{#2+0.275}) {#5};}
+% محور زمان: \gaxis{y}{پایان}{فهرست برچسب‌ها}
+\newcommand{\gaxis}[3]{%
+  \draw[black!60, line width=0.4pt] (0,#1) -- (#2,#1);
+  \foreach \tk in {#3}{%
+    \draw[black!60, line width=0.4pt] (\tk,#1) -- (\tk,#1-0.1);
+    \node[font=\scriptsize, inner sep=1pt, anchor=north] at (\tk,#1-0.08) {\tk};}}
+% برچسب ردیف
+\newcommand{\grow}[2]{\node[font=\scriptsize, anchor=east, inner sep=2pt] at (-0.2,#1+0.275) {#2};}
+
+% برچسب فارسی راست‌به‌چپ داخل شکل‌های LTR (گره‌ی مستقل، نه روی مسیر)
+\tikzset{rl/.style={font=\scriptsize, anchor=west, inner sep=0pt, execute at begin node=\beginR, execute at end node=\endR}}

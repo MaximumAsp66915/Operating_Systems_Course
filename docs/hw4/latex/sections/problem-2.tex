@@ -1,0 +1,97 @@
+\section{\lr{SJF} غیرانحصاری با پیش‌بینی \mbox{\lr{$\alpha=1/2$}}}
+
+قاعده‌ی تساوی: صف آماده‌ی زودتر، سپس شماره‌ی کوچک‌تر. \lr{burst} \mbox{$n$}ام از \mbox{$\tau_{n-1}$} استفاده می‌کند.
+
+\subsection*{بخش الف – جدول \lr{$\tau$} و خطا}
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}cccc@{}}
+  \rowcolor{atl-primary}\atlhead{پردازه} & \atlhead{\lr{$\tau_0,\tau_1,\tau_2$}} & \atlhead{\lr{$t_0,t_1,t_2$} (واقعی)} & \atlhead{\lr{$|\tau_n-t_n|$}}\\
+  \pp{1} & ۴ ، ۳ ، ۳ & ۲ ، ۳ ، ۳ & ۲ ، ۰ ، ۰\\
+  \pp{2} & ۶ ، \dc{4.5} & ۳ ، ۲ & ۳ ، \dc{2.5}\\
+  \pp{3} & ۳ ، ۴ ، \dc{4.5} & ۵ ، ۵ ، ۴ & ۲ ، ۱ ، \dc{0.5}\\
+  \pp{4} & ۵ ، \dc{3.5} & ۲ ، ۹ & ۳ ، \dc{5.5}\\
+\end{tabular}
+\end{center}
+مجموع خطاها \mbox{$19.5$} روی ۱۰ \lr{burst}: \textbf{میانگین خطا \mbox{$=1.95$}}.
+
+\subsection*{بخش ب – گانت با \lr{$\tau$}}
+
+\begin{center}
+\begin{LTR}
+\begin{tikzpicture}[x=0.32cm]
+  \gb{0}{0}{2}{\lr{P1}}\gb{0}{2}{7}{\lr{P3}}\gb{0}{7}{9}{\lr{P4}}\gb{0}{9}{12}{\lr{P2}}\gb{0}{12}{15}{\lr{P1}}
+  \gb{0}{15}{24}{\lr{P4}}\gb{0}{24}{27}{\lr{P1}}\gb{0}{27}{32}{\lr{P3}}\gb{0}{32}{34}{\lr{P2}}
+  \draw[gi] (34,0) rectangle (41,0.55);\gb{0}{41}{45}{\lr{P3}}
+  \gaxis{0}{45}{0,2,7,9,12,15,24,27,32,34,41,45}
+\end{tikzpicture}
+\end{LTR}
+\end{center}
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}c>{\raggedleft\arraybackslash}p{8.2cm}c@{}}
+  \rowcolor{atl-primary}\atlhead{لحظه} & \atlhead{صف آماده (\lr{$\tau$})} & \atlhead{انتخاب}\\
+  ۲ & \pt{2}{6} ، \pt{3}{3} & \pp{3}\\
+  ۷ & \pt{2}{6} ، \pt{4}{5} & \pp{4}\\
+  ۱۲ & \pt{1}{3} ، \pt{3}{4} & \pp{1}\\
+  ۱۵ & \pt{3}{4} ، \pt{4}{3.5} ، \pt{2}{4.5} & \pp{4}\\
+  ۲۴ & \pt{3}{4} ، \pt{2}{4.5} ، \pt{1}{3} & \pp{1}\\
+  ۲۷ & \pt{3}{4} ، \pt{2}{4.5} & \pp{3}\\
+\end{tabular}
+\end{center}
+در لحظه‌های ۰، ۹ و ۳۲ فقط یک پردازه آماده است (انتخابی در کار نیست).
+
+\subsection*{بخش ج – معیارها برای بخش ب}
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}ccccc@{}}
+  \rowcolor{atl-primary}\atlhead{پردازه} & \atlhead{پایان} & \atlhead{بازگشت} & \atlhead{انتظار} & \atlhead{پاسخگویی}\\
+  \pp{1} & ۲۷ & ۲۷ & ۳ & ۰\\
+  \pp{2} & ۳۴ & ۳۳ & ۲۵ & ۸\\
+  \pp{3} & ۴۵ & ۴۳ & ۱۷ & ۰\\
+  \pp{4} & ۲۴ & ۲۱ & ۵ & ۴\\
+  \textbf{میانگین} & & \textbf{۳۱} & \textbf{\dc{12.5}} & \textbf{۳}\\
+\end{tabular}
+\end{center}
+انتظار \mbox{$=$} بازگشت \mbox{$-$} (کل \lr{CPU} \mbox{$+$} کل \lr{I/O}). پاسخگویی: نخستین اجرا \mbox{$-$} ورود. \textbf{بهره‌وری \lr{CPU}:} \mbox{$38/45=\mathbf{84.4\%}$} (بیکاری \mbox{$[34,41)$}).
+
+\subsection*{بخش د – \lr{SJF} با طول واقعی}
+
+\begin{center}
+\begin{LTR}
+\begin{tikzpicture}[x=0.38cm]
+  \gb{0}{0}{2}{\lr{P1}}\gb{0}{2}{5}{\lr{P2}}\gb{0}{5}{7}{\lr{P4}}\gb{0}{7}{12}{\lr{P3}}\gb{0}{12}{14}{\lr{P2}}
+  \gb{0}{14}{17}{\lr{P1}}\gb{0}{17}{22}{\lr{P3}}\gb{0}{22}{31}{\lr{P4}}\gb{0}{31}{34}{\lr{P1}}\gb{0}{34}{38}{\lr{P3}}
+  \gaxis{0}{38}{0,2,5,7,12,14,17,22,31,34,38}
+\end{tikzpicture}
+\end{LTR}
+\end{center}
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}cccc@{}}
+  \rowcolor{atl-primary}\atlhead{} & \atlhead{میانگین بازگشت} & \atlhead{میانگین انتظار} & \atlhead{طول کل}\\
+  ب (پیش‌بینی) & ۳۱ & \dc{12.5} & ۴۵\\
+  د (طول واقعی) & \textbf{\dc{27.75}} & \textbf{\dc{9.25}} & \textbf{۳۸}\\
+\end{tabular}
+\end{center}
+(بازگشت در د: ۳۴، ۱۳، ۳۶، ۲۸؛ انتظار: ۱۰، ۵، ۱۰، ۱۲.) هر سه معیار بهتر شده است. در بخش ب پیش‌بینی نادرست، \pp{3} (\mbox{$\tau=3$}، طول واقعی ۵) را در لحظه‌ی ۲ جلوتر از \pp{2} (\mbox{$\tau=6$}، طول واقعی ۳) برد؛ در نتیجه \lr{burst} دوم \pp{3} (بیشترین کار) تا لحظه‌ی ۲۷ عقب افتاد و \lr{I/O} ۹ میلی‌ثانیه‌ای بعدی‌اش در انتها، \lr{CPU} را ۷ میلی‌ثانیه بیکار گذاشت.
+
+\subsection*{بخش هـ – وابستگی به \mbox{$\alpha$}}
+
+نخستین تصمیمِ وابسته به \mbox{$\alpha$}، لحظه‌ی ۱۲ است (تصمیم‌های ۲ و ۷ فقط از \mbox{$\tau_0$} استفاده می‌کنند). هر دو پردازه‌ی \pp{1} و \pp{3} در لحظه‌ی ۱۰ وارد صف شده‌اند:
+\[
+  \tau(\pp{1})=4-2\alpha,\qquad \tau(\pp{3})=3+2\alpha .
+\]
+\pp{1} انتخاب می‌شود اگر \mbox{$4-2\alpha\le 3+2\alpha$} (در تساوی، شماره‌ی کوچک‌تر)، یعنی \textbf{\mbox{$\tfrac14\le\alpha\le1$}}.
+
+\textbf{\mbox{$\alpha=0$}} (\mbox{$\tau$}ها ثابت: ۴، ۶، ۳، ۵): گانت
+\begin{center}
+\begin{LTR}
+\begin{tikzpicture}[x=0.38cm]
+  \gb{0}{0}{2}{\lr{P1}}\gb{0}{2}{7}{\lr{P3}}\gb{0}{7}{9}{\lr{P4}}\gb{0}{9}{12}{\lr{P2}}\gb{0}{12}{17}{\lr{P3}}
+  \gb{0}{17}{20}{\lr{P1}}\gb{0}{20}{29}{\lr{P4}}\gb{0}{29}{33}{\lr{P3}}\gb{0}{33}{36}{\lr{P1}}\gb{0}{36}{38}{\lr{P2}}
+  \gaxis{0}{38}{0,2,7,9,12,17,20,29,33,36,38}
+\end{tikzpicture}
+\end{LTR}
+\end{center}
+انتظار: \pp{1}: ۱۲، \pp{2}: ۲۹، \pp{3}: ۵، \pp{4}: ۱۰؛ \textbf{میانگین انتظار \mbox{$=14$}} (بدتر از \dc{12.5} در بخش ب).
