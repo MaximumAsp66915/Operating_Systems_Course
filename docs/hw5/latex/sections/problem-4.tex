@@ -1,0 +1,28 @@
+\section{جدول صفحه‌ی تک‌لایه}
+
+\subsection*{الف}
+
+اندازه‌ی صفحه \mbox{$1\,\text{KB}=2^{10}\,\text{B}$}: \textbf{آفست ۱۰ بیت} و شماره‌ی صفحه \mbox{$42-10=\mathbf{32}$} بیت.
+
+\subsection*{ب}
+
+مدخل ۴ بایت \mbox{$=32$} بیت؛ با ۹ بیت کنترلی، شماره‌ی قاب \mbox{$32-9=23$} بیت است. پس \mbox{$2^{23}\times1\,\text{KB}=2^{33}\,\text{B}$}: \textbf{۸ گیگابایت} (آدرس فیزیکی ۳۳ بیتی).
+
+\subsection*{ج}
+
+ترتیب بیت‌ها از پرارزش: \lm{PPN(23) | Other(6) | R/W | Dirty | Valid}؛ \lr{Valid} بیت ۰ است. مدخل صفحه‌ی \mbox{$v$} در آدرس \mbox{$\code{0x8000}+4v$} و به‌صورت \lr{big-endian} است؛ \mbox{$PA=PPN\times1024+offset$}.
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}ccccccc@{}}
+  \rowcolor{atl-primary}\atlhead{آدرس مجازی} & \atlhead{\lr{v}} & \atlhead{\lr{offset}} & \atlhead{مدخل} & \atlhead{\lr{Valid}} & \atlhead{\lr{PPN}} & \atlhead{آدرس فیزیکی}\\
+  \code{0x00000000B03} & ۲ & \code{0x303} & \code{0x6620626F} & ۱ & \code{0x331031} & \code{0xCC40C703}\\
+  \code{0x00000001F59} & ۷ & \code{0x359} & \code{0x61776B73} & ۱ & \code{0x30BBB5} & \code{0xC2EED759}\\
+  \code{0x0000000051B} & ۱ & \code{0x11B} & \code{0x6F6E206F} & ۱ & \code{0x37B710} & \code{0xDEDC411B}\\
+  \code{0x000000014B2} & ۵ & \code{0x0B2} & \code{0x54725056} & ۰ & --- & \textbf{خطا}\\
+\end{tabular}
+\end{center}
+مدخل‌های خوانده‌شده: صفحه‌ی ۲ از \code{0x8008}، ۷ از \code{0x801C}، ۱ از \code{0x8004}، ۵ از \code{0x8014}. در مورد آخر بیت \lr{Valid} صفر است (صفحه‌ی نامعتبر).
+
+\subsection*{د}
+
+هر جدول در یک صفحه‌ی ۱ کیلوبایتی جا می‌شود: \mbox{$1024/4=256=2^8$} مدخل، یعنی ۸ بیت اندیس در هر سطح. شماره‌ی صفحه ۳۲ بیت است: \mbox{$32/8=\mathbf{4}$} \textbf{لایه}.

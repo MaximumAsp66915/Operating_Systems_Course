@@ -1,0 +1,70 @@
+\section{قطعه‌بندی و صفحه‌بندی چندسطحی}
+
+انتخابگر ۱۶ بیتی: ۱۳ بیت بالا شماره‌ی قطعه، بیت ۲ نوع جدول (۱ = محلی)، ۲ بیت پایین \lr{RPL}. شرط دسترسی \mbox{$Offset+3\le Limit$} (\mbox{$k=4$}).
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}cccccc@{}}
+  \rowcolor{atl-primary}\atlhead{انتخابگر} & \atlhead{قطعه} & \atlhead{پایه} & \atlhead{حد} & \atlhead{\lr{Offset+3}} & \atlhead{نتیجه}\\
+  \code{0x000F} & ۱ & \code{0x00BFE000} & \code{0x00004000} & \code{0x00002001} & مجاز\\
+  \code{0x0017} & ۲ & \code{0x01000000} & \code{0x00800000} & \code{0x0015A3B7} & مجاز\\
+  \code{0x0007} & ۰ & \code{0x00400000} & \code{0x00005000} & \code{0x00005001} & \textbf{نقض حد}\\
+\end{tabular}
+\end{center}
+
+هزینه (نانوثانیه، هر صفحه جداگانه): برخورد \lr{TLB}: \mbox{$10+100$}؛ ناکامی صفحه‌ی ۴ کیلوبایتی: \mbox{$10+2\times100+100$}؛ ناکامی صفحه‌ی ۴ مگابایتی: \mbox{$10+100+100$}. هزینه‌ی جدول توصیفگر در صورت مسئله نیامده و صفر گرفته شد.
+
+\subsection*{الف}
+
+آدرس خطی \code{0x00BFE000 + 0x1FFE = 0x00BFFFFE}؛ کلمه از مرز \code{0x00C00000} رد می‌شود، پس دو صفحه است.
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}cp{6.2cm}cc@{}}
+  \rowcolor{atl-primary}\atlhead{بایت} & \atlhead{ترجمه} & \atlhead{آدرس فیزیکی} & \atlhead{زمان}\\
+  ۱ و ۲ & صفحه‌ی \code{0x00BFF}: برخورد \lr{TLB} & \code{0x001A3FFE}، \code{0x001A3FFF} & ۱۱۰\\
+  ۳ و ۴ & صفحه‌ی \code{0x00C00}: ناکامی؛ \code{PDE[3]} $\leftarrow$ قاب \code{0x00026}، \code{PTE[0]} $\leftarrow$ قاب \code{0x002B7} & \code{0x002B7000}، \code{0x002B7001} & ۳۱۰\\
+\end{tabular}
+\end{center}
+زمان کل: \mbox{$110+310=\mathbf{420}$} نانوثانیه.
+
+\subsection*{ب}
+
+آدرس خطی \code{0x01000000 + 0x0015A3B4 = 0x0115A3B4}.
+
+اندیس راهنما \mbox{$\code{0x0115A3B4}\gg22=4$}. \code{PDE[4]} دارای \mbox{$PS=1$} است: صفحه‌ی ۴ مگابایتی با پایه‌ی \code{0x08000000} و آفست \code{0x0015A3B4}.
+
+آدرس فیزیکی: \code{0x0815A3B4} تا \code{0x0815A3B7} (بدون عبور از مرز صفحه). زمان (ناکامی \lr{TLB}، یک دسترسی برای \lr{PDE}): \mbox{$10+100+100=\mathbf{210}$} نانوثانیه.
+
+\subsection*{ج}
+
+\textbf{استثنا: \lr{General Protection Fault} (نقض حد قطعه).} آخرین بایت در آفست \code{0x4FFE + 3 = 0x5001} است که از حد \code{0x5000} بیشتر است. شرط \mbox{$Offset\le Limit$} کافی نیست؛ باید \mbox{$Offset+k-1\le Limit$} برقرار باشد. بررسی حد پیش از ترجمه‌ی صفحه‌ای رخ می‌دهد، پس \lr{page fault} نیست.
+
+\subsection*{د}
+
+ناحیه‌ها: کد \code{0x400000} تا \code{0x409FFF}؛ انباره \code{0x5FB000} تا \code{0x606FFF} (از مرز ۲ مگابایتیِ \code{0x600000} رد می‌شود)؛ پشته \code{0x7FFFFFFF6000} تا \code{0x7FFFFFFFFFFF}.
+
+\textbf{۱) سلسله‌مراتبی \mbox{$12-9-9-9-9$}} (هر جدول \mbox{$512\times8\,\text{B}=4\,\text{KB}$}):
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}cccc@{}}
+  \rowcolor{atl-primary}\atlhead{ناحیه} & \atlhead{صفحه} & \atlhead{اندیس سطح ۴/۳/۲} & \atlhead{اندیس سطح ۱}\\
+  کد & ۱۰ & \lm{0/0/2} & \lm{0--9}\\
+  انباره (بخش ۱؛ هم‌جدول با کد) & ۵ & \lm{0/0/2} & \lm{507--511}\\
+  انباره (بخش ۲) & ۷ & \lm{0/0/3} & \lm{0--6}\\
+  پشته & ۱۰ & \lm{255/511/511} & \lm{502--511}\\
+\end{tabular}
+\end{center}
+جدول‌ها: ریشه ۱، سطح ۳: ۲ (اندیس ۰ و ۲۵۵)، سطح ۲: ۲، سطح ۱: ۳. جمع \mbox{$8\times4\,\text{KB}=\mathbf{32}\,\text{KB}$}.
+
+\textbf{۲) خوشه‌ای:} خوشه‌ها (۱۶ صفحه‌ی همتراز): کد ۱ (\code{0x40})، انباره ۲ (\code{0x5F}، \code{0x60})، پشته ۱ (\code{0x7FFFFFFF}) \mbox{$\Leftarrow$} ۴ گره. گره \mbox{$8+8+16\times8=144\,\text{B}$}؛ جدول درهم‌سازی \mbox{$1024\times8=8192\,\text{B}$}. جمع \mbox{$8192+4\times144=\mathbf{8768}\,\text{B}$} \mbox{$\approx$} \dc{8.56\,\text{KB}}.
+
+\textbf{۳) معکوس:} قاب‌ها \mbox{$2^{34}/2^{12}=2^{22}$}؛ جدول قاب‌ها \mbox{$2^{22}\times8\,\text{B}=32\,\text{MB}$} و لنگرها \mbox{$2^{20}\times4\,\text{B}=4\,\text{MB}$}. جمع \mbox{$\mathbf{36}\,\text{MB}$} (برای کل سامانه، مستقل از \lr{P2}).
+
+\begin{center}\small\atlrows
+\begin{tabular}{@{}cc@{}}
+  \rowcolor{atl-primary}\atlhead{ساختار} & \atlhead{حافظه}\\
+  خوشه‌ای & \textbf{\dc{8.56} کیلوبایت}\\
+  سلسله‌مراتبی & ۳۲ کیلوبایت\\
+  معکوس & ۳۶ مگابایت\\
+\end{tabular}
+\end{center}
+\textbf{جدول خوشه‌ای کمترین حافظه را می‌گیرد و مناسب‌تر است}؛ فضای آدرس \lr{P2} کوچک و پراکنده است.
