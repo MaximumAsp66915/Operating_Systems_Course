@@ -170,7 +170,8 @@ UPROGS=\
 	$U/_t_cowfork\
 	$U/_t_cowmem\
 	$U/_t_lazy\
-	$U/_t_regress
+	$U/_t_regress\
+	$U/_cowdemo\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
