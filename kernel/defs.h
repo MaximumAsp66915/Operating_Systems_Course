@@ -59,7 +59,8 @@ void            ireclaim(int);
 void*           kalloc(void);
 void            kfree(void *);
 void            kinit(void);
-int             freemem(void);          
+int             freemem(void);
+void            kinc_pageref(uint64);          
 
 // log.c
 void            initlog(int, struct superblock*);
@@ -177,6 +178,7 @@ int             ismapped(pagetable_t, uint64);
 uint64          vmfault(pagetable_t, uint64, int);
 int             vm_pgtbl(pagetable_t, pagetable_t, uint64, int);
 int             vm_mprotect(pagetable_t, uint64, uint64, int, int);
+int             cowfault(pagetable_t, uint64);
 
 // plic.c
 void            plicinit(void);

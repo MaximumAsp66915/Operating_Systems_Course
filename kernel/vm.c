@@ -9,6 +9,8 @@
 #include "fs.h"
 #include "hw5.h"
 
+#define PTE_COW (1L << 9)
+
 /*
  * the kernel's page table.
  */
@@ -298,29 +300,48 @@ int
 uvmcopy(pagetable_t old, pagetable_t new, uint64 sz)
 {
   pte_t *pte;
-  uint64 pa, i;
+  uint64 pa;
   uint flags;
-  char *mem;
 
-  for(i = 0; i < sz; i += PGSIZE){
-    if((pte = walk(old, i, 0)) == 0)
-      continue;   // page table entry hasn't been allocated
-    if((*pte & PTE_V) == 0)
-      continue;   // physical page hasn't been allocated
+  for(uint64 i = 0; i < sz; i += PGSIZE){
+    pte = walk(old, i, 0);
+
+    if(pte == 0 || (*pte & PTE_V) == 0)
+      continue;
+
+    // Shared memory is copied separately by fork_shm().
+    if(*pte & PTE_SHM)
+      continue;
+
     pa = PTE2PA(*pte);
     flags = PTE_FLAGS(*pte);
-    if((mem = kalloc()) == 0)
-      goto err;
-    memmove(mem, (char*)pa, PGSIZE);
-    if(mappages(new, i, PGSIZE, (uint64)mem, flags) != 0){
-      kfree(mem);
+
+    // Convert writable pages into read-only COW pages.
+    if(flags & PTE_W){
+      flags = (flags & ~PTE_W) | PTE_COW;
+      *pte = PA2PTE(pa) | flags;
+    }
+
+    kinc_pageref(pa);
+
+    if(mappages(new, i, PGSIZE, pa, flags) != 0){
+      kfree((void *)pa);
       goto err;
     }
   }
+
+  sfence_vma();
   return 0;
 
- err:
-  uvmunmap(new, 0, i / PGSIZE, 1);
+err:
+  // Remove only mappings actually installed in the child.
+  for(uint64 va = 0; va < sz; va += PGSIZE){
+    pte = walk(new, va, 0);
+    if(pte && (*pte & PTE_V))
+      uvmunmap(new, va, 1, 1);
+  }
+
+  sfence_vma();
   return -1;
 }
 
@@ -350,7 +371,13 @@ copyout(pagetable_t pagetable, uint64 dstva, char *src, uint64 len)
     va0 = PGROUNDDOWN(dstva);
     if(va0 >= MAXVA)
       return -1;
-  
+
+    pte = walk(pagetable, va0, 0);
+    if(pte && (*pte & PTE_V) && (*pte & PTE_COW)){
+      if(cowfault(pagetable, va0) < 0)
+        return -1;
+    }
+
     pa0 = walkaddr(pagetable, va0);
     if(pa0 == 0) {
       if((pa0 = vmfault(pagetable, va0, 0)) == 0) {
@@ -446,6 +473,46 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
   }
 }
 
+int
+cowfault(pagetable_t pagetable, uint64 va)
+{
+  pte_t *pte;
+  uint64 pa;
+  uint flags;
+  char *mem;
+
+  if(va >= MAXVA)
+    return -1;
+
+  va = PGROUNDDOWN(va);
+  pte = walk(pagetable, va, 0);
+
+  if(pte == 0 || (*pte & PTE_V) == 0 ||
+     (*pte & PTE_U) == 0 ||
+     (*pte & PTE_COW) == 0 ||
+     (*pte & PTE_SHM) != 0)
+    return -1;
+
+  pa = PTE2PA(*pte);
+  flags = PTE_FLAGS(*pte);
+
+  mem = kalloc();
+  if(mem == 0)
+    return -1;
+
+  memmove(mem, (char *)pa, PGSIZE);
+
+  flags = (flags | PTE_W) & ~PTE_COW;
+  *pte = PA2PTE(mem) | flags;
+
+  sfence_vma();
+
+  // Release this process's reference to the original page.
+  kfree((void *)pa);
+
+  return 0;
+}
+
 // allocate and map user memory if process is referencing a page
 // that was lazily allocated in sys_sbrk().
 // returns 0 if va is invalid or already mapped, or if
@@ -466,7 +533,7 @@ vmfault(pagetable_t pagetable, uint64 va, int read)
   if(mem == 0)
     return 0;
   memset((void *) mem, 0, PGSIZE);
-  if (mappages(p->pagetable, va, PGSIZE, mem, PTE_W|PTE_U|PTE_R) != 0) {
+  if(mappages(pagetable, va, PGSIZE, mem, PTE_R | PTE_W | PTE_U) != 0){
     kfree((void *)mem);
     return 0;
   }
@@ -551,6 +618,7 @@ vm_pgtbl(pagetable_t target, pagetable_t caller, uint64 ubuf, int max)
 }
 
 // Change R/W/X of [addr, addr+len). All-or-nothing.
+
 int
 vm_mprotect(pagetable_t pagetable, uint64 sz, uint64 addr, int len, int prot)
 {
@@ -563,26 +631,44 @@ vm_mprotect(pagetable_t pagetable, uint64 sz, uint64 addr, int len, int prot)
     return -1;
   if((prot & PROT_WRITE) && !(prot & PROT_READ))
     return -1;
-  if(addr >= sz || (uint64)len > sz - addr)     // whole range inside [0, sz), no overflow
+  if(addr >= sz || (uint64)len > sz - addr)
     return -1;
+
   end = addr + len;
 
-  // pass 1: validate everything, change nothing
+  // Pass 1: validate the entire range before changing anything.
   for(a = addr; a < end; a += PGSIZE){
-    pte = walk(pagetable, a, 0);                // alloc = 0: never allocates
+    pte = walk(pagetable, a, 0);
     if(pte == 0 || (*pte & PTE_V) == 0 || (*pte & PTE_U) == 0)
       return -1;
+  }
+
+  // Pass 2: resolve COW before granting write permission.
+  if(prot & PROT_WRITE){
+    for(a = addr; a < end; a += PGSIZE){
+      pte = walk(pagetable, a, 0);
+
+      if(*pte & PTE_SHM)
+        continue;
+
+      if(*pte & PTE_COW){
+        if(cowfault(pagetable, a) < 0)
+          return -1;
+      }
+    }
   }
 
   if(prot & PROT_READ)  bits |= PTE_R;
   if(prot & PROT_WRITE) bits |= PTE_W;
   if(prot & PROT_EXEC)  bits |= PTE_X;
 
-  // pass 2: only touch R/W/X; V, U, PTE_SHM and the rest are preserved
+  // Pass 3: update permissions.
   for(a = addr; a < end; a += PGSIZE){
     pte = walk(pagetable, a, 0);
     *pte = (*pte & ~(uint64)(PTE_R | PTE_W | PTE_X)) | bits;
   }
-  sfence_vma();                                 // drop stale permissions from the TLB
+
+  sfence_vma();
   return 0;
 }
+

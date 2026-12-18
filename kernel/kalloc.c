@@ -9,6 +9,19 @@
 #include "riscv.h"
 #include "defs.h"
 
+#define NREF ((PHYSTOP - KERNBASE) / PGSIZE)
+
+static uint refs[NREF];
+
+static int
+ref_index(uint64 pa)
+{
+  if(pa % PGSIZE != 0 || pa < KERNBASE || pa >= PHYSTOP)
+    panic("ref_index");
+    
+  return (pa - KERNBASE) / PGSIZE;
+}
+
 void freerange(void *pa_start, void *pa_end);
 
 extern char end[]; // first address after kernel.
@@ -34,9 +47,12 @@ void
 freerange(void *pa_start, void *pa_end)
 {
   char *p;
-  p = (char*)PGROUNDUP((uint64)pa_start);
-  for(; p + PGSIZE <= (char*)pa_end; p += PGSIZE)
+
+  p = (char *)PGROUNDUP((uint64)pa_start);
+  for(; p + PGSIZE <= (char *)pa_end; p += PGSIZE){
+    refs[ref_index((uint64)p)] = 1;
     kfree(p);
+  }
 }
 
 // Free the page of physical memory pointed at by pa,
@@ -48,10 +64,26 @@ kfree(void *pa)
 {
   struct run *r;
 
-  if(((uint64)pa % PGSIZE) != 0 || (char*)pa < end || (uint64)pa >= PHYSTOP)
+  if(((uint64)pa % PGSIZE) != 0 ||
+     (char *)pa < end ||
+     (uint64)pa >= PHYSTOP)
     panic("kfree");
 
-  // Fill with junk to catch dangling refs.
+  acquire(&kmem.lock);
+
+  int idx = ref_index((uint64)pa);
+  if(refs[idx] < 1)
+    panic("kfree ref");
+
+  refs[idx]--;
+
+  if(refs[idx] > 0){
+    release(&kmem.lock);
+    return;
+  }
+
+  release(&kmem.lock);
+
   memset(pa, 1, PGSIZE);
 
   r = (struct run*)pa;
@@ -60,6 +92,26 @@ kfree(void *pa)
   r->next = kmem.freelist;
   kmem.freelist = r;
   release(&kmem.lock);
+}
+
+void
+kinc_pageref(uint64 pa)
+{
+  acquire(&kmem.lock);
+  refs[ref_index(pa)]++;
+  release(&kmem.lock);
+}
+
+uint
+kpageref(uint64 pa)
+{
+  uint count;
+
+  acquire(&kmem.lock);
+  count = refs[ref_index(pa)];
+  release(&kmem.lock);
+
+  return count;
 }
 
 // Allocate one 4096-byte page of physical memory.
@@ -72,8 +124,10 @@ kalloc(void)
 
   acquire(&kmem.lock);
   r = kmem.freelist;
-  if(r)
+  if(r){
     kmem.freelist = r->next;
+    refs[ref_index((uint64)r)] = 1;
+  }
   release(&kmem.lock);
 
   if(r)

@@ -165,7 +165,12 @@ UPROGS=\
 	$U/_t_meminfo\
 	$U/_t_mprotect\
 	$U/_t_shm\
-	$U/_t_shmclean
+	$U/_t_shmclean\
+	$U/_hw5demo\
+	$U/_t_cowfork\
+	$U/_t_cowmem\
+	$U/_t_lazy\
+	$U/_t_regress
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
