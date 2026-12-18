@@ -172,6 +172,7 @@ UPROGS=\
 	$U/_t_lazy\
 	$U/_t_regress\
 	$U/_cowdemo\
+	$U/_sbrklazy\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

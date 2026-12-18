@@ -2,7 +2,7 @@
 #include "kernel/types.h"
 #include "kernel/stat.h"
 #include "user/user.h"
-#include "hw5.h"
+#include "kernel/hw5.h"
 
 #define PGSIZE 4096
 
@@ -22,10 +22,7 @@ show_page(char *name, int pid, uint64 va)
 
   for(i = 0; i < n; i++){
     if(entries[i].va == va){
-      printf("VA: 0x%p  PA: 0x%p  FLAGS: 0x%lx\n",
-             entries[i].va,
-             entries[i].pa,
-             entries[i].flags);
+      printf("VA: 0x%lx  PA: 0x%lx  FLAGS: 0x%lx\n", entries[i].va, entries[i].pa, entries[i].flags);
       return 0;
     }
   }
@@ -39,7 +36,6 @@ main(void)
 {
   volatile int *x;
   int pid;
-  int before;
 
   x = (int*)sbrk(PGSIZE);
   if(x == (int*)SBRK_ERROR){
@@ -52,12 +48,9 @@ main(void)
   printf("\n===== COW DEMO =====\n");
   printf("Initial value: %d\n", *x);
   printf("Virtual address: 0x%p\n", x);
-
-  before = freemem();
-  printf("Free memory before fork: %d\n", before);
-
   show_page("Parent before fork", getpid(), (uint64)x);
 
+  printf("Free memory before fork: %d\n", freemem());
   pid = fork();
 
   if(pid < 0){
@@ -66,8 +59,9 @@ main(void)
   }
 
   if(pid == 0){
+    printf("Free memory immediatly after fork: %d\n", freemem());
     printf("\n[CHILD]\n");
-    printf("Value before write: %d\n", *x);
+    printf("Child before write: %d\n", *x);
 
     show_page("Child before write", getpid(), (uint64)x);
 
