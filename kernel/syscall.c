@@ -100,6 +100,14 @@ extern uint64 sys_shmget(void);
 extern uint64 sys_shmat(void);
 extern uint64 sys_shmdt(void);
 extern uint64 sys_shmctl(void);
+extern uint64 sys_semget(void);
+extern uint64 sys_semwait(void);
+extern uint64 sys_sempost(void);
+extern uint64 sys_semctl(void);
+extern uint64 sys_baralloc(void);
+extern uint64 sys_barwait(void);
+extern uint64 sys_barfree(void);
+extern uint64 sys_barstat(void);
 
 
 static uint64 (*syscalls[])(void) = {
@@ -134,6 +142,14 @@ static uint64 (*syscalls[])(void) = {
 [SYS_shmat] sys_shmat,
 [SYS_shmdt] sys_shmdt,
 [SYS_shmctl] sys_shmctl,
+[SYS_semget] sys_semget,
+[SYS_semwait] sys_semwait,
+[SYS_sempost] sys_sempost,
+[SYS_semctl] sys_semctl,
+[SYS_baralloc] sys_baralloc,
+[SYS_barwait] sys_barwait,
+[SYS_barfree] sys_barfree,
+[SYS_barstat] sys_barstat,
 };
 
 void

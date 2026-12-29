@@ -123,11 +123,15 @@ allocproc(void)
 
 found:
   p->pid = allocpid();
-  acquire(&tickslock);
-  p->birth = ticks;
-  release(&tickslock);
+  p->birth = __atomic_load_n(&ticks, __ATOMIC_RELAXED);
   p->state = USED;
   memset(p->shm, 0, sizeof(p->shm));
+  p->waitchan = 0;
+  p->qin = 0;
+  p->semgrant = 0;
+  p->berr = 0;
+  p->qprev = 0;
+  p->qnext = 0;
 
   // Allocate a trapframe page.
   if((p->trapframe = (struct trapframe *)kalloc()) == 0){
@@ -575,7 +579,7 @@ kwait(uint64 addr)
     }
     
     // Wait for a child to exit.
-    sleep(p, &wait_lock);  //DOC: wait-sleep
+    sleep_on(p, &wait_lock);  //DOC: wait-sleep
   }
 }
 
@@ -705,7 +709,7 @@ forkret(void)
 // Sleep on channel chan, releasing condition lock lk.
 // Re-acquires lk when awakened.
 void
-sleep(void *chan, struct spinlock *lk)
+sleep_on(void *chan, struct spinlock *lk)
 {
   struct proc *p = myproc();
   
@@ -733,21 +737,47 @@ sleep(void *chan, struct spinlock *lk)
   acquire(lk);
 }
 
-// Wake up all processes sleeping on channel chan.
-// Caller should hold the condition lock.
+void
+prepare_sleep(void *chan)
+{
+  struct proc *p = myproc();
+
+  acquire(&p->lock);
+  p->chan = chan;
+  release(&p->lock);
+}
+
+void
+sleep(void)
+{
+  struct proc *p = myproc();
+
+  acquire(&p->lock);
+  if(p->chan != 0 && !p->killed){
+    p->state = SLEEPING;
+    sched();
+  }
+  p->chan = 0;
+  release(&p->lock);
+}
+
+// Wake up all processes registered on channel chan, whether they are
+// already asleep or still between prepare_sleep() and sleep().
+// The current process is included: an interrupt may wake its channel.
+// Caller should hold the condition lock, and no p->lock.
 void
 wakeup(void *chan)
 {
   struct proc *p;
 
   for(p = proc; p < &proc[NPROC]; p++) {
-    if(p != myproc()){
-      acquire(&p->lock);
-      if(p->state == SLEEPING && p->chan == chan) {
+    acquire(&p->lock);
+    if(p->chan == chan) {
+      p->chan = 0;
+      if(p->state == SLEEPING)
         p->state = RUNNABLE;
-      }
-      release(&p->lock);
     }
+    release(&p->lock);
   }
 }
 

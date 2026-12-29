@@ -30,3 +30,11 @@
 #define SYS_power  29
 #define SYS_getpinfo 30
 #define SYS_killtree 31
+#define SYS_semget   32
+#define SYS_semwait  33
+#define SYS_sempost  34
+#define SYS_semctl   35
+#define SYS_baralloc 36
+#define SYS_barwait  37
+#define SYS_barfree  38
+#define SYS_barstat  39

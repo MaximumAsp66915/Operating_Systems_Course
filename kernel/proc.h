@@ -113,4 +113,12 @@ struct proc {
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
   struct shmatt shm[NSHMATT];
+
+  //hw7
+  char waitchan;
+  int qin;
+  int semgrant;
+  int berr;
+  struct proc *qprev;
+  struct proc *qnext;
 };

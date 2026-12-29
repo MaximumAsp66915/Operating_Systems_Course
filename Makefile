@@ -29,6 +29,7 @@ OBJS = \
   $K/kernelvec.o \
   $K/plic.o \
   $K/shm.o \
+  $K/sync.o \
   $K/virtio_disk.o
 
 # riscv64-unknown-elf- or riscv64-linux-gnu-
@@ -173,6 +174,12 @@ UPROGS=\
 	$U/_t_regress\
 	$U/_cowdemo\
 	$U/_sbrklazy\
+	$U/_t_sem\
+	$U/_t_mutex\
+	$U/_t_prodcons\
+	$U/_t_fair\
+	$U/_t_barrier\
+	$U/_hw7demo\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

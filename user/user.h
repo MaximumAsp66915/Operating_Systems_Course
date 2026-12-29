@@ -3,6 +3,8 @@
 struct stat;
 struct pinfo;
 struct pgtbl_ent;
+struct seminfo;
+struct barinfo;
 
 // system calls
 int fork(void);
@@ -64,3 +66,12 @@ void *shmat(int, void*, ...);   // tolerant of 2 or 3 args; see note 2
 int shmdt(void*);
 int shmctl(int, int, void*);
 
+// sync.c (HW7)
+int semget(int key, int value, int flags);
+int semwait(int id);
+int sempost(int id);
+int semctl(int id, int cmd, void *);  // SEM_STAT takes a struct seminfo*
+int baralloc(int n);
+int barwait(int id);
+int barfree(int id);
+int barstat(int id, struct barinfo*);

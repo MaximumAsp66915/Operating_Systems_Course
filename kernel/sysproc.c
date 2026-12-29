@@ -77,7 +77,7 @@ sys_pause(void)
       release(&tickslock);
       return -1;
     }
-    sleep(&ticks, &tickslock);
+    sleep_on(&ticks, &tickslock);
   }
   release(&tickslock);
   return 0;
@@ -165,4 +165,83 @@ sys_mprotect(void)
   argint(1, &len);
   argint(2, &prot);
   return vm_mprotect(p->pagetable, p->sz, addr, len, prot);
+}
+
+uint64
+sys_semget(void)
+{
+  int key, value, flags;
+
+  argint(0, &key);
+  argint(1, &value);
+  argint(2, &flags);
+  return ksemget(key, value, flags);
+}
+
+uint64
+sys_semwait(void)
+{
+  int id;
+
+  argint(0, &id);
+  return ksemwait(id);
+}
+
+uint64
+sys_sempost(void)
+{
+  int id;
+
+  argint(0, &id);
+  return ksempost(id);
+}
+
+uint64
+sys_semctl(void)
+{
+  int id, cmd;
+  uint64 addr;
+
+  argint(0, &id);
+  argint(1, &cmd);
+  argaddr(2, &addr);
+  return ksemctl(id, cmd, addr);
+}
+
+uint64
+sys_baralloc(void)
+{
+  int n;
+
+  argint(0, &n);
+  return kbaralloc(n);
+}
+
+uint64
+sys_barwait(void)
+{
+  int id;
+
+  argint(0, &id);
+  return kbarwait(id);
+}
+
+uint64
+sys_barfree(void)
+{
+  int id;
+
+  argint(0, &id);
+  return kbarfree(id);
+}
+
+uint64
+sys_barstat(void)
+{
+  int id;
+  uint64 addr;
+
+  argint(0, &id);
+  argaddr(1, &addr);
+  return kbarstat(id, addr);
 }

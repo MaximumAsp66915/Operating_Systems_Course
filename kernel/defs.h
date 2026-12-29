@@ -95,7 +95,9 @@ struct proc*    myproc();
 void            procinit(void);
 void            scheduler(void) __attribute__((noreturn));
 void            sched(void);
-void            sleep(void*, struct spinlock*);
+void            sleep_on(void*, struct spinlock*);
+void            prepare_sleep(void*);
+void            sleep(void);
 void            userinit(void);
 int             kwait(uint64);
 void            wakeup(void*);
@@ -194,6 +196,17 @@ void            virtio_disk_intr(void);
 // number of elements in fixed-size array
 #define NELEM(x) (sizeof(x)/sizeof((x)[0]))
 
+
+// sync.c
+void            syncinit(void);
+int             ksemget(int, int, int);
+int             ksemwait(int);
+int             ksempost(int);
+int             ksemctl(int, int, uint64);
+int             kbaralloc(int);
+int             kbarwait(int);
+int             kbarfree(int);
+int             kbarstat(int, uint64);
 
 // shm.c
 void            shminit(void);
